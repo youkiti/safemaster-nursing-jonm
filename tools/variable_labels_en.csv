@@ -1,0 +1,133 @@
+column,code,label_ja,label_en
+事業区分,,,Reporting programme
+事業区分,1,事故,Adverse event report
+事例ID,,,Report ID
+報告年,,,Year of report
+曜日区分,,,Weekday or holiday
+曜日区分,1,,Weekday
+曜日区分,2,,Weekend/holiday
+発生時間帯,,,Time of occurrence (2-hour bands)
+発生時間帯,1,0:00〜1:59,00:00-01:59
+発生時間帯,2,2:00〜3:59,02:00-03:59
+発生時間帯,3,4:00〜5:59,04:00-05:59
+発生時間帯,4,6:00〜7:59,06:00-07:59
+発生時間帯,5,8:00〜9:59,08:00-09:59
+発生時間帯,6,10:00〜11:59,10:00-11:59
+発生時間帯,7,12:00〜13:59,12:00-13:59
+発生時間帯,8,14:00〜15:59,14:00-15:59
+発生時間帯,9,16:00〜17:59,16:00-17:59
+発生時間帯,10,18:00〜19:59,18:00-19:59
+発生時間帯,11,20:00〜21:59,20:00-21:59
+発生時間帯,12,22:00〜23:59,22:00-23:59
+発生時間帯,13,不明,Unknown
+治療の程度,,,Level of treatment required
+治療の程度,1,,No treatment
+治療の程度,2,,Minor treatment
+治療の程度,3,,Intensive treatment
+治療の程度,4,,Unknown
+事故の程度,,,Degree of harm
+事故の程度,1,,Death
+事故の程度,2,,High likelihood of residual disability
+事故の程度,3,,Low likelihood of residual disability
+事故の程度,4,,No likelihood of residual disability
+事故の程度,5,,No disability
+事故の程度,6,,Unknown
+ＣＣＵ,,,Place of occurrence: CCU
+ＩＣＵ,,,Place of occurrence: ICU
+ＮＩＣＵ,,,Place of occurrence: NICU
+外来処置室,,,Place of occurrence: outpatient treatment room
+外来診察室,,,Place of occurrence: outpatient consultation room
+外来待合室,,,Place of occurrence: outpatient waiting room
+救急外来,,,Place of occurrence: emergency department
+手術室,,,Place of occurrence: operating room
+病室,,,Place of occurrence: patient room (ward)
+概要,,,Event category (broad)
+意識障害,,,Patient condition before the event: impaired consciousness
+下肢障害,,,Patient condition before the event: lower-limb impairment
+構音障害,,,Patient condition before the event: dysarthria
+視覚障害,,,Patient condition before the event: visual impairment
+床上安静,,,Patient condition before the event: bed rest
+上肢障害,,,Patient condition before the event: upper-limb impairment
+睡眠中,,,Patient condition before the event: asleep
+精神障害,,,Patient condition before the event: psychiatric disorder
+聴覚障害,,,Patient condition before the event: hearing impairment
+認知症・健忘,,,Patient condition before the event: dementia or amnesia
+歩行障害,,,Patient condition before the event: gait impairment
+麻酔中・麻酔前後,,,Patient condition before the event: under or around anesthesia
+薬剤の影響下,,,Patient condition before the event: under the influence of medication
+その他特記する心身状態あり,,,Patient condition before the event: other notable physical or mental condition
+患者区分,,,Inpatient or outpatient
+患者区分,1,,Outpatient
+患者区分,2,,Inpatient
+患者の年齢,,,Patient age group (10-year bands)
+患者の年齢,1,10歳未満/0歳代,Under 10 years
+患者の年齢,2,10歳代,10-19 years
+患者の年齢,3,20歳代,20-29 years
+患者の年齢,4,30歳代,30-39 years
+患者の年齢,5,40歳代,40-49 years
+患者の年齢,6,50歳代,50-59 years
+患者の年齢,7,60歳代,60-69 years
+患者の年齢,8,70歳代,70-79 years
+患者の年齢,9,80歳代,80-89 years
+患者の年齢,10,90歳代,90-99 years
+患者の年齢,11,100歳代,100 years or older
+患者の性別,,,Patient sex
+患者の性別,1,,Male
+患者の性別,2,,Female
+当事者職種,,,Occupation of the staff member involved (staff 1-10)
+当事者職種,1,,Physician
+当事者職種,2,,Registered nurse
+当事者職種,3,,Licensed practical nurse
+当事者職種,4,,Nursing assistant
+当事者職種,5,,Speech-language-hearing therapist (ST)
+当事者職種,6,,Occupational therapist (OT)
+当事者職種,7,,Physical therapist (PT)
+当事者職種,8,,Clinical laboratory technologist
+当事者職種,9,,Clinical engineer
+当事者職種,10,,Medical laboratory technician
+当事者職種,11,,Radiological technologist
+当事者職種,12,,Pharmacist
+当事者職種,13,,Midwife
+当事者職種,14,,Dentist
+当事者職種,15,,Dental hygienist
+当事者職種,16,,Dental technician
+当事者職種,17,,Registered dietitian
+当事者職種,18,,Dietitian
+当事者職種,19,,Cook/food service worker
+当事者職種,20,,Other
+当事者職種経験（年数）,,,Years of experience in the occupation (whole years; staff 1-10)
+当事者職種経験（月数）,,,Experience in the occupation: additional months (0-11; staff 1-10)
+当事者部署配属期間（年数）,,,Years assigned to the current department (whole years; staff 1-10)
+当事者部署配属期間（月数）,,,Assignment to the current department: additional months (0-11; staff 1-10)
+直前１週間の当直・夜勤回数,,,Number of night/on-call shifts in the preceding week (staff 1-10)
+直前１週間の当直・夜勤回数,0,０回,0
+直前１週間の当直・夜勤回数,1,１回,1
+直前１週間の当直・夜勤回数,2,２回,2
+直前１週間の当直・夜勤回数,3,３回,3
+直前１週間の当直・夜勤回数,4,４回,4
+直前１週間の当直・夜勤回数,5,５回,5
+直前１週間の当直・夜勤回数,6,６回,6
+直前１週間の当直・夜勤回数,7,７回,7
+直前１週間の当直・夜勤回数,8,不明,Unknown
+勤務形態,,,Shift system (staff 1-10)
+勤務形態,0,０回,Night-shift count code (0) recorded in this field; uninterpretable
+勤務形態,1,１回,Night-shift count code (1) recorded in this field; uninterpretable
+勤務形態,2,２回,Night-shift count code (2) recorded in this field; uninterpretable
+勤務形態,3,３回,Night-shift count code (3) recorded in this field; uninterpretable
+勤務形態,4,４回,Night-shift count code (4) recorded in this field; uninterpretable
+勤務形態,5,５回,Night-shift count code (5) recorded in this field; uninterpretable
+勤務形態,6,６回,Night-shift count code (6) recorded in this field; uninterpretable
+勤務形態,7,７回,Night-shift count code (7) recorded in this field; uninterpretable
+勤務形態,8,２交替,Two-shift
+勤務形態,9,３交替,Three-shift
+勤務形態,10,４交替,Four-shift
+勤務形態,11,交替勤務なし,No shift system
+勤務形態,12,不明,Unknown
+直前１週間の勤務時間,,,Working hours in the preceding week (staff 1-10)
+種類,,,Event type (detailed)
+発生場面,,,Occurrence scene
+事例の内容,,,Event content (detailed)
+発生要因_当事者の行動に関わる要因,,,Contributing factor: behaviour of the staff involved (summary label column)
+発生要因_ヒューマンファクター,,,Contributing factor: human factors (summary label column)
+発生要因_環境・設備機器,,,Contributing factor: environment and equipment (summary label column)
+発生要因_その他,,,Contributing factor: other (summary label column)
