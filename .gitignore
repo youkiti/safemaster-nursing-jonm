@@ -1,0 +1,8 @@
+# Input data and outputs are never committed.
+data/*
+!data/.gitkeep
+projects/*/output/*
+!projects/*/output/.gitkeep
+shared/unknown_code_clean_log.md
+.Rhistory
+__pycache__/
