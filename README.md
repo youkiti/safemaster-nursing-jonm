@@ -6,7 +6,7 @@ compares how care activities rank by the number of reports and by the percentage
 reports that record severe harm, and estimates adjusted associations of the incident
 category with severe harm. The code covers the construction of the analysis cohort, the
 regression models, the sensitivity analyses and the additional analyses (A to H) requested
-during peer review.
+during peer review. Scripts J and K draw Figure 2 and build a Word file of the tables from these results.
 
 **The data are not included.** Neither the report-level data nor the full data dictionary
 is part of this repository. Only code and a definition table of the variables that the code
@@ -60,11 +60,15 @@ Analysis scripts (`projects/nursing_incidents/analysis/`):
 | `fit_sensitivity.R` | Sensitivity analyses, including multiple imputation; writes `<prefix>_sensitivity.{rds,md}` |
 | `naiyo_top6.R` | Event-content breakdown of the six types selected for description |
 | `90_checkpoints.R` | Checks cohort counts and derived variables against known values (production data only) |
-| `jonm_r1_run_all.R` | Runs the additional analyses A to H (`jonm_r1_A_*.R` ... `jonm_r1_H_*.R`, helpers in `jonm_r1_common.R`) |
+| `jonm_r1_run_all.R` | Runs the additional analyses A to H (`jonm_r1_A_*.R` ... `jonm_r1_H_*.R`, helpers in `jonm_r1_common.R`), then J and K |
 | `jonm_r1_G_raw_extract.py` | Streams the raw missing-value codes of 22 columns from the workbook for analysis G |
-| `91_naiyo_top6_tests.R`, `jonm_r1_tests.R`, `jonm_r1_G_raw_extract_test.py` | Self-tests that need no data |
+| `jonm_r1_J_figure2.R` | Draws Figure 2 in PNG and SVG formats |
+| `jonm_r1_K_submission_tables.R` | Builds the Word tables using outputs from B and J |
+| `91_naiyo_top6_tests.R`, `jonm_r1_tests.R`, `jonm_r1_G_raw_extract_test.py` | Self-tests. Some J and K checks run only when the production cache is available |
 
 `<prefix>` is `prod` for the production data and `synth` for a synthetic test file.
+
+The display name of type code 66 is "Limb surgery".
 
 ## Inputs and environment variables
 
@@ -92,7 +96,7 @@ Rscript tools/build_r19_text_rds.R        # data/safemaster_r19_text.rds, every 
 Rscript shared/clean_unknown_codes.R      # sets the dictionary's "unknown" codes to NA
 Rscript tools/make_bunruihyo.R            # output/bunruihyo_種類_発生場面_事例の内容.csv
 
-# 2. Self-tests (no data needed apart from the CSV of step 1)
+# 2. Self-tests (some J and K checks require the production cache)
 Rscript projects/nursing_incidents/analysis/91_naiyo_top6_tests.R
 Rscript projects/nursing_incidents/analysis/jonm_r1_tests.R
 python3 -I projects/nursing_incidents/analysis/jonm_r1_G_raw_extract_test.py
@@ -103,7 +107,7 @@ Rscript projects/nursing_incidents/analysis/fit_sensitivity.R   # multiple imput
 Rscript projects/nursing_incidents/analysis/naiyo_top6.R --prod
 Rscript projects/nursing_incidents/analysis/90_checkpoints.R
 
-# 4. Additional analyses A to H
+# 4. Additional analyses A to H, Figure 2 and Word tables
 python3 -I projects/nursing_incidents/analysis/jonm_r1_G_raw_extract.py \
   --xlsx "$SAFEMASTER_XLSX" --sheet 全データまとめ \
   --out projects/nursing_incidents/output/prod_jonm_r1_G_raw_codes.csv
@@ -143,6 +147,9 @@ The outputs were reproduced with the following versions (Linux, aarch64):
 | smd | 0.8.0 |
 | ragg | 1.5.2 |
 | svglite | 2.2.2 |
+| officer | 0.7.9 |
+| flextable | 0.10.5 |
+| systemfonts | 1.3.2 |
 | Python (standard library only) | 3.12.3 |
 
 `fit_models.R` and `fit_sensitivity.R` also record the R version and the versions of the

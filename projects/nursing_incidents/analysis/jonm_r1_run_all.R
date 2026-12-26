@@ -70,9 +70,19 @@ main <- function() {
     stop(e)
   })
   files <- c(A = "A_fulltable", B = "B_bootstrap", C = "C_threshold", D = "D_outcome_bounds",
-             E = "E_crosstab", F = "F_period", G = "G_missing", H = "H_sens_scale")
+             E = "E_crosstab", F = "F_period", G = "G_missing", H = "H_sens_scale",
+             J = "J_figure2", K = "K_submission_tables")
   status <- list()
   for (letter in names(files)) {
+    # Avoid stale inputs if B or J failed in this run.
+    failed <- c("B", "J")[vapply(status[c("B", "J")], function(x) !identical(x$status, "OK"), logical(1))]
+    if (letter == "K" && length(failed)) {
+      status$K <- data.frame(analysis = "K", status = "ERROR",
+        message = paste("Failed prerequisites:", paste(failed, collapse = ", ")), outputs = "",
+        finished_at = format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z"), stringsAsFactors = FALSE)
+      cat("[K] ERROR", status$K$message, "\n")
+      next
+    }
     status[[letter]] <- jonm_run_analysis(ctx, letter,
       file.path(ctx$paths$analysis, paste0("jonm_r1_", files[[letter]], ".R")))
     flush.console()

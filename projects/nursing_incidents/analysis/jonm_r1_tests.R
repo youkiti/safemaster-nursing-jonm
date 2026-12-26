@@ -126,7 +126,7 @@ local({
       nrow(env$jonm_G_logged_events(NULL, 2L, 2L)) == 0L)
   read_error <- function() tryCatch({
     env$jonm_G_cached_mids(path, fp, TRUE, frame)
-    "停止しなかった"
+    "did not stop"
   }, error = conditionMessage)
   message <- read_error()
   ok("missing production mids stops with the path", grepl(path, message, fixed = TRUE) && grepl("missing", message, fixed = TRUE))
@@ -199,7 +199,7 @@ local({
   ctx_subset$co <- co[c(5, 3), ]
   subset <- env$jonm_G_raw_split(ctx_subset, shuffled)
   ok("validates all reports before counting only the analysis cohort", all(subset$valid == 2L) && all(subset$cohort_na == 0L))
-  error_text <- function(expr) tryCatch({ force(expr); "停止しなかった" }, error = conditionMessage)
+  error_text <- function(expr) tryCatch({ force(expr); "did not stop" }, error = conditionMessage)
   small_map <- data.frame(変数名 = rev(columns[-1]), NA化件数 = 0L, check.names = FALSE)
   small_map$NA化件数[small_map$変数名 %in% c("治療の程度", "発生時間帯",
     "直前１週間の当直・夜勤回数_1", "直前１週間の勤務時間_1")] <- 1L
@@ -317,7 +317,7 @@ local({
   env$commandArgs <- function(trailingOnly) character()
   env$jonm_paths <- function(prod) list(outdir = outdir)
   env$jonm_load <- function(prod) stop("init failure")
-  message <- tryCatch({ env$main(); "停止しなかった" }, error = conditionMessage)
+  message <- tryCatch({ env$main(); "did not stop" }, error = conditionMessage)
   saved <- read.csv(paths[2], check.names = FALSE, colClasses = "character", na.strings = NULL)
   md <- readLines(paths[1], encoding = "UTF-8")
   ok("initialization failure replaces old status with one load ERROR row and rethrows",
@@ -355,13 +355,13 @@ local({
       s12_1 = list(ok = FALSE, error = "cached scenario error"))
   }
   ctx$prod <- TRUE
-  message <- tryCatch({ env$run_H(ctx); "停止しなかった" }, error = conditionMessage)
+  message <- tryCatch({ env$run_H(ctx); "did not stop" }, error = conditionMessage)
   ok("failed production scenario stops with its name and saved error",
     grepl("s12_1", message, fixed = TRUE) && grepl("cached scenario error", message, fixed = TRUE))
   env$sys.source <- function(file, envir) {
     envir$load_sensitivity <- function(prod) list(fingerprint = list(N = 2L, n_severe = 0L))
   }
-  message <- tryCatch({ env$run_H(ctx); "停止しなかった" }, error = conditionMessage)
+  message <- tryCatch({ env$run_H(ctx); "did not stop" }, error = conditionMessage)
   ok("production cohort mismatch stops with cached and current N and severe counts",
     grepl("N (cache/current) = 2/1", message, fixed = TRUE) &&
       grepl("severe (cache/current) = 0/1", message, fixed = TRUE))
@@ -370,5 +370,64 @@ local({
   ok("synthetic cohort mismatch gives a placeholder with the reason",
     length(paths) == 1L && any(grepl("cohort mismatch",
       readLines(paths[1], encoding = "UTF-8"), fixed = TRUE)))
+})
+local({
+  ok("most frequent parent category", jonm_main_parent(c("Medication", NA, "Drain/tube", "Medication")) == "Medication")
+  ok("display order breaks ties", jonm_main_parent(c("Medication", "Drain/tube")) == "Drain/tube")
+  ok("all parent categories missing", identical(jonm_main_parent(c(NA, NA)), NA_character_))
+})
+if (!all(file.exists(c(file.path(find_root(), "data", "safemaster_r19_text.rds"), jonm_paths(TRUE)$bunruihyo)))) {
+  cat("SKIP: production J and K checks require the r19 cache and classification CSV\n")
+} else local({
+  env <- new.env()
+  sys.source(file.path(jonm_paths()$analysis, "jonm_r1_K_submission_tables.R"), envir = env)
+  ctx <- jonm_load(TRUE)
+  z <- env$jonm_J_data(ctx)
+  ok("Figure 2 has 55 points", nrow(z) == 55)
+  palette <- c("Care/ADL support" = "#0072B2", "Drain/tube" = "#E69F00", Medication = "#009E73",
+    "Treatment/procedure" = "#D55E00", "Medical devices" = "#CC79A7", Examination = "#56B4E9")
+  first <- vapply(z$code, function(k) {
+    parent <- jonm_parent(ctx$co$gaiyo_f[ctx$co$shurui %in% k])$parent_category
+    sub(" [(].*$", "", parent)
+  }, character(1))
+  ok("point colours match the first category in A", all(z$colour == palette[first]))
+  ok("all points have a legend entry", all(z$category %in% names(env$JONM_COLOURS)))
+  i <- match(122, z$code)
+  ok("colour for code 122", z$category[i] == "Care and daily-living support" && z$colour[i] == "#0072B2")
+  ok("four multi-category types use the drains and tubes colour", all(z$category[match(c(15, 95, 104, 120), z$code)] == "Drains and tubes"))
+  ok("display name for code 66", jonm_labels(ctx, 66)$label_en == "Limb surgery")
+  g <- env$jonm_G_variables(ctx)$out
+  g <- g[match(c("tenure_grp", "time_shift", "daytype", "n_party"), g$variable), ]
+  ok("S15 Table 1 flags and denominators", identical(g$table1, c(TRUE, TRUE, TRUE, FALSE)) &&
+    all(g$table1_denominator[1:3] == c(27017, 26428, 27017)) && is.na(g$table1_denominator[4]) &&
+    g$analysis_na[2] == 589)
+  pooled <- env$jonm_K_combined(ctx)
+  ok("pooled meal and transfer counts", all(pooled$n == c(670, 6850)) && all(pooled$severe_n == c(341, 1726)))
+  paths <- file.path(ctx$OUTDIR, paste0(ctx$PREFIX, "_jonm_r1_B", c(".csv", "_rho.csv")))
+  if (!all(file.exists(paths))) {
+    cat("SKIP: K table checks require the B CSV files\n")
+  } else if (!identical(read.csv(paths[1], fileEncoding = "UTF-8")$label_en, z$label_en)) {
+    cat("SKIP: B labels are stale. Run jonm_r1_run_all.R --prod first\n")
+  } else {
+    tables <- env$jonm_K_tables(ctx)
+    ok("tables omit the old label for code 66", !any(grepl("Extremities", unlist(tables), fixed = TRUE)))
+  }
+})
+synthetic_csv <- Sys.getenv("SAFEMASTER_SYNTH_CSV", file.path(find_root(), "data", "架空データ100行_r19.csv"))
+if (!file.exists(synthetic_csv)) {
+  cat("SKIP: J checks require the synthetic CSV\n")
+} else local({
+  env <- new.env()
+  sys.source(file.path(jonm_paths()$analysis, "jonm_r1_J_figure2.R"), envir = env)
+  ctx <- jonm_load(FALSE)
+  ctx$OUTDIR <- tempfile("jonm_figure2_")
+  on.exit(unlink(ctx$OUTDIR, recursive = TRUE))
+  paths <- env$run_J(ctx)
+  stem <- file.path(ctx$OUTDIR, "synth_jonm_r1_J")
+  ok("J writes both images and summary files", setequal(paths, paste0(stem, c("_figure2.png", "_figure2.svg", ".csv", ".md"))) &&
+    all(file.exists(paths)))
+  svg <- paste0(stem, "_figure2.svg")
+  ok("SVG font family", file.size(svg) > 0 &&
+    any(grepl("Times New Roman", readLines(svg, encoding = "UTF-8"), fixed = TRUE)))
 })
 cat(sprintf("%d checks passed\nALL TESTS PASSED\n", n_pass))

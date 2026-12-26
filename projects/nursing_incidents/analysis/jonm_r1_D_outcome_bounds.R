@@ -5,7 +5,7 @@ find_root <- function() {
 }
 source(file.path(find_root(), "projects", "nursing_incidents", "analysis", "jonm_r1_common.R"), local = TRUE)
 
-run_D <- function(ctx) {
+jonm_D_data <- function(ctx) {
   if (ctx$prod) stopifnot(sum(ctx$co$sev_ambiguous) == 1530L, sum(ctx$co$severe_upper) == 8706L)
   full <- jonm_stats(ctx)
   excluded <- ctx$co[!ctx$co$sev_ambiguous, ]
@@ -32,6 +32,15 @@ run_D <- function(ctx) {
     z$ambiguous_pct_primary <- ambiguous$ambiguous_pct
     z
   }))
+  list(tabs = tabs, summary = summary, ambiguous = ambiguous, out = out)
+}
+
+run_D <- function(ctx) {
+  data <- jonm_D_data(ctx)
+  tabs <- data$tabs
+  summary <- data$summary
+  ambiguous <- data$ambiguous
+  out <- data$out
   ap <- jonm_csv(ctx, "D", ambiguous, "_ambiguous")
   lines <- c(md_table(jonm_md_round(summary)), "", "Ambiguous cases (primary top 6 or labeled in Figure 2):", "",
              md_table(jonm_md_round(ambiguous[ambiguous$primary_top6 | ambiguous$figure2_label, ])), "")

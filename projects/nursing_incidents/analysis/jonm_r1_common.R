@@ -26,6 +26,7 @@ jonm_load <- function(prod = FALSE) {
   e$min_n <- if (prod) 50L else 1L
   e$paths <- jonm_paths(prod)
   e$label_en <- e$shurui_en
+  e$label_en["66"] <- "Limb surgery"
   e$label_en["123"] <- "Other medication"
   if (prod) {
     z <- e$co[e$co$shurui %in% 123L, ]
@@ -86,7 +87,8 @@ jonm_write <- function(ctx, letter, md_lines, csv_df = NULL, csv_suffix = "") {
   csv <- if (!is.null(csv_df)) jonm_csv(ctx, letter, csv_df, csv_suffix) else character(0)
   path <- file.path(ctx$OUTDIR, paste0(ctx$PREFIX, "_jonm_r1_", letter, ".md"))
   scripts <- c(A = "A_fulltable", B = "B_bootstrap", C = "C_threshold", D = "D_outcome_bounds",
-               E = "E_crosstab", F = "F_period", G = "G_missing", H = "H_sens_scale")
+               E = "E_crosstab", F = "F_period", G = "G_missing", H = "H_sens_scale",
+               J = "J_figure2", K = "K_submission_tables")
   header <- c(paste0("# Supplementary analysis ", letter), "",
               paste0("Data: ", if (ctx$prod) "Production r19" else "Synthetic 100-row data; smoke check only"),
               paste0("Analysis N: ", ctx$N), paste0("Type selection min_n: ", ctx$min_n),
@@ -152,3 +154,15 @@ jonm_quantile <- function(x, p) {
   unname(quantile(x, p, type = 7))
 }
 jonm_estimability <- "NA correlations and intervals are not estimable (fewer than 3 types, zero variance, or too few types for CI calculation). CIs use the Bonett–Wright method."
+
+JONM_CATEGORIES <- c("Care/ADL support" = "Care and daily-living support",
+  "Drain/tube" = "Drains and tubes", "Medication" = "Medication",
+  "Treatment/procedure" = "Treatment and procedure", "Medical devices" = "Medical devices",
+  "Examination" = "Examination", "Blood transfusion" = "Blood transfusion", "Other" = "Other")
+
+jonm_main_parent <- function(x) {
+  x <- as.character(x[!is.na(x)])
+  if (!length(x)) return(NA_character_)
+  counts <- table(factor(x, levels = union(names(JONM_CATEGORIES), x)))
+  names(counts)[which.max(counts)]
+}

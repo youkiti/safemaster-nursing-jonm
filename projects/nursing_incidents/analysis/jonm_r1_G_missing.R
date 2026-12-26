@@ -268,6 +268,52 @@ jonm_G_mids <- function(ctx) {
   list(mids = mids_obj, frame = mi_frame, reused = reused, saved = saved, fingerprint = mi_fp)
 }
 
+jonm_G_variables <- function(ctx) {
+  co <- ctx$co
+  co <- co %>% mutate(
+    work_shift_m = factor(case_when(
+      work_shift %in% c("Three-shift", "Four-shift") ~ "Three-/four-shift",
+      TRUE ~ as.character(work_shift)
+    ), levels = c("Two-shift", "Three-/four-shift", "No shift system",
+                  "Unknown (code contamination)", "Unknown")),
+    year_f = factor(as.character(year), levels = as.character(2013:2024))
+  )
+  table1 <- c("year", "age_grp", "sex", "gaiyo_f", "setting", "vulnerable_f", "exp_yr", "night",
+              "wkhours", "work_shift", "n_party", "fac_behavior", "fac_human", "fac_env", "fac_other")
+  vuln_vars <- sort(grep("^vuln_", names(co), value = TRUE))
+  stopifnot(length(vuln_vars) == 14L)
+  covars <- c("age_grp2", "sex2", vuln_vars, "exp_grp", "tenure_grp", "work_shift_m",
+              "night_grp", "wkhours_grp", "setting", "time_shift", "daytype", "year_f")
+  sources <- c(age_grp2 = "age", sex2 = "sex_n", exp_grp = "exp_months", tenure_grp = "tenure_months",
+               night_grp = "night", wkhours_grp = "wkhours", time_shift = "time_code", work_shift_m = "work_shift")
+  table1_vars <- c(setdiff(table1, "n_party"), "tenure_grp", "time_shift", "daytype")
+  buckets <- function(v) {
+    x <- co[[v]]
+    source <- if (v == "daytype") "weekday_code" else if (v %in% names(sources)) sources[[v]] else v
+    raw <- if (v == "daytype") ifelse(as.character(x) == "Unknown", NA_character_, as.character(x)) else co[[source]]
+    b <- rep("valid", nrow(co))
+    b[is.na(x) | is.na(raw)] <- "missing_na"
+    b[!is.na(raw) & as.character(raw) == "Unknown"] <- "explicit_unknown"
+    b[!is.na(raw) & as.character(raw) == "Unknown (code contamination)"] <- "invalid_code"
+    b[!is.na(raw) & as.character(raw) == "Other/unknown"] <- "residual_category"
+    counts <- table(factor(b, levels = c("missing_na", "invalid_code", "explicit_unknown", "residual_category", "valid")))
+    stopifnot(sum(counts) == ctx$N)
+    analysis_na <- sum(is.na(x) | (v %in% c("time_shift", "daytype") & x %in% "Unknown"))
+    data.frame(variable = v, source = source, missing_na = as.integer(counts[1]), invalid_code = as.integer(counts[2]),
+      explicit_unknown = as.integer(counts[3]), residual_category = as.integer(counts[4]), valid = as.integer(counts[5]),
+      analysis_na = analysis_na, table1 = v %in% table1_vars,
+      table1_denominator = if (v %in% table1_vars) ctx$N - analysis_na else NA_integer_)
+  }
+  out <- do.call(rbind, lapply(unique(c(table1, covars)), buckets))
+  if (ctx$prod) {
+    check <- out[match(c("tenure_grp", "time_shift", "daytype", "n_party"), out$variable), ]
+    stopifnot(identical(check$table1, c(TRUE, TRUE, TRUE, FALSE)),
+      check$analysis_na[2] == 589L, all(check$table1_denominator[1:3] == c(27017, 26428, 27017)),
+      is.na(check$table1_denominator[4]))
+  }
+  list(out = out, co = co, covars = covars)
+}
+
 run_G <- function(ctx) {
   raw_path <- file.path(ctx$OUTDIR, paste0(ctx$PREFIX, "_jonm_r1_G_raw_codes.csv"))
   raw_split <- NULL
@@ -292,40 +338,10 @@ run_G <- function(ctx) {
   }
   if (!ctx$prod) raw_lines <- c(raw_lines,
     "Synthetic data retain unknown codes, so extracted unknown codes may match NA or the same numeric value in d. cohort_na is checked against rows where the cohort value is NA or an unknown code under the same definition. Comparison of unknown-code totals with production NA-conversion counts is skipped.")
-  co <- ctx$co
-  co <- co %>% mutate(
-    work_shift_m = factor(case_when(
-      work_shift %in% c("Three-shift", "Four-shift") ~ "Three-/four-shift",
-      TRUE ~ as.character(work_shift)
-    ), levels = c("Two-shift", "Three-/four-shift", "No shift system",
-                  "Unknown (code contamination)", "Unknown")),
-    year_f = factor(as.character(year), levels = as.character(2013:2024))
-  )
-  table1 <- c("year", "age_grp", "sex", "gaiyo_f", "setting", "vulnerable_f", "exp_yr", "night",
-              "wkhours", "work_shift", "n_party", "fac_behavior", "fac_human", "fac_env", "fac_other")
-  vuln_vars <- sort(grep("^vuln_", names(co), value = TRUE))
-  stopifnot(length(vuln_vars) == 14L)
-  covars <- c("age_grp2", "sex2", vuln_vars, "exp_grp", "tenure_grp", "work_shift_m",
-              "night_grp", "wkhours_grp", "setting", "time_shift", "daytype", "year_f")
-  sources <- c(age_grp2 = "age", sex2 = "sex_n", exp_grp = "exp_months", tenure_grp = "tenure_months",
-               night_grp = "night", wkhours_grp = "wkhours", time_shift = "time_code", work_shift_m = "work_shift")
-  buckets <- function(v) {
-    x <- co[[v]]
-    source <- if (v == "daytype") "weekday_code" else if (v %in% names(sources)) sources[[v]] else v
-    raw <- if (v == "daytype") ifelse(as.character(x) == "Unknown", NA_character_, as.character(x)) else co[[source]]
-    b <- rep("valid", nrow(co))
-    b[is.na(x) | is.na(raw)] <- "missing_na"
-    b[!is.na(raw) & as.character(raw) == "Unknown"] <- "explicit_unknown"
-    b[!is.na(raw) & as.character(raw) == "Unknown (code contamination)"] <- "invalid_code"
-    b[!is.na(raw) & as.character(raw) == "Other/unknown"] <- "residual_category"
-    counts <- table(factor(b, levels = c("missing_na", "invalid_code", "explicit_unknown", "residual_category", "valid")))
-    stopifnot(sum(counts) == ctx$N)
-    data.frame(variable = v, source = source, missing_na = as.integer(counts[1]), invalid_code = as.integer(counts[2]),
-      explicit_unknown = as.integer(counts[3]), residual_category = as.integer(counts[4]), valid = as.integer(counts[5]),
-      analysis_na = sum(is.na(x)), table1 = v %in% table1,
-      table1_denominator = if (v %in% table1) ctx$N - sum(is.na(x)) else NA_integer_)
-  }
-  out <- do.call(rbind, lapply(unique(c(table1, covars)), buckets))
+  variables <- jonm_G_variables(ctx)
+  co <- variables$co
+  covars <- variables$covars
+  out <- variables$out
   masks <- lapply(covars, function(v) {
     x <- co[[v]]
     if (is.factor(x)) !is.na(x) & x == "Unknown" else rep(FALSE, nrow(co))
@@ -345,7 +361,8 @@ run_G <- function(ctx) {
   map <- read.csv(file.path(find_root(), "shared", "unknown_code_map.csv"), fileEncoding = "UTF-8-BOM", check.names = FALSE)
   map <- jonm_G_unknown_map(map)
   lines <- function() c(md_table(jonm_md_round(out)), "",
-    "missing_na counts NA in the source variable (including values grouped as Unknown). analysis_na is the actual NA count after grouping.",
+    "missing_na counts NA in the source variable (including values grouped as Unknown). analysis_na counts missing values after grouping, including Unknown for time band and day type.",
+    sprintf("Table 1 reports years in the current department as a continuous variable and counts %d unknown time bands as missing. The model groups years and retains Unknown for time band.", sum(co$time_shift %in% "Unknown")),
     "Table 1: category percentages in tbl_summary(missing = 'ifany') use each variable's nonmissing count as the denominator, with missing values in a separate row. table1_denominator = N − analysis_na. The same applies within each stratum.",
     "Dictionary unknown codes in data/safemaster_r19_text.rds have already been converted to NA by shared/clean_unknown_codes.R. Blanks and unknown codes for night (8), wkhours (>168 h), time_code (13), and chiryo (4) cannot be separated from the cache.",
     "The following NA-conversion counts from shared/unknown_code_map.csv cover all 54,310 reports and all parties, rather than the analysis cohort (counts summed across parties).", "", md_table(jonm_md_round(map)), "",

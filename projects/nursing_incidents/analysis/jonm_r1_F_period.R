@@ -5,7 +5,7 @@ find_root <- function() {
 }
 source(file.path(find_root(), "projects", "nursing_incidents", "analysis", "jonm_r1_common.R"), local = TRUE)
 
-run_F <- function(ctx) {
+jonm_F_data <- function(ctx) {
   full <- jonm_stats(ctx)
   periods <- c("2013–2016", "2017–2020", "2021–2024")
   tabs <- lapply(periods, function(period) {
@@ -39,8 +39,19 @@ run_F <- function(ctx) {
     years[[paste0(prefix, "years_present")]] <- lengths(present)
     years[[paste0(prefix, "has_gap")]] <- vapply(present, function(x) length(x) > 0 && length(x) < max(x) - min(x) + 1L, logical(1))
   }
-  yp <- jonm_csv(ctx, "F", years, "_years")
   selected <- years[which(years$first_year > 2013 | years$last_year < 2024), ]
+  list(tabs = tabs, summary = summary, periods = periods, years = years, selected = selected, out = out)
+}
+
+run_F <- function(ctx) {
+  data <- jonm_F_data(ctx)
+  tabs <- data$tabs
+  summary <- data$summary
+  periods <- data$periods
+  years <- data$years
+  selected <- data$selected
+  out <- data$out
+  yp <- jonm_csv(ctx, "F", years, "_years")
   lines <- c(md_table(jonm_md_round(summary)), "", "†: Within-period n<50. Proportions are unstable; these types are included in top lists. Within-period n=0 is excluded from ranks and correlations.", "")
   for (i in seq_along(tabs)) {
     z <- tabs[[i]]
